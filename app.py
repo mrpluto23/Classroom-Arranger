@@ -10,36 +10,30 @@ st.title("🎓 Exam Room Finder")
 
 # Optional: set an admin password with the env var ADMIN_PASSWORD
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+is_admin = st.query_params.get("admin") == "1"
 
-tab_lookup, tab_admin = st.tabs(["Find my room", "Admin"])
-
-# ---------------- Lookup ----------------
-with tab_lookup:
+if not is_admin:
+    # ---------------- Student Lookup ----------------
     saved = assign.load_saved()
     if saved is None:
         st.info("No assignment has been made yet.")
     else:
-        st.write("Enter your student number **or** your name.")
+        st.write("Enter your student number to find your classroom.")
         with st.form("lookup"):
             number = st.text_input("Student number")
-            name = st.text_input("Student name")
             go = st.form_submit_button("Find my room")
         if go:
-            if not number.strip() and not name.strip():
-                st.warning("Please fill in at least one field.")
+            if not number.strip():
+                st.warning("Please enter your student number.")
             else:
-                found = assign.lookup(saved, number, name)
+                found = assign.lookup(saved, number=number)
                 if found.empty:
-                    st.error("No student found. Check the spelling or number.")
-                elif len(found) == 1:
+                    st.error("No student found. Check your student number.")
+                else:
                     r = found.iloc[0]
                     st.success(f"{r['name']} ({r['number']}) → **{r['room']}**")
-                else:
-                    st.warning("Several students match. Please enter your student number.")
-                    st.dataframe(found[["number", "name", "room"]], hide_index=True)
-
-# ---------------- Admin ----------------
-with tab_admin:
+else:
+    # ---------------- Admin ----------------
     if ADMIN_PASSWORD and st.text_input("Admin password", type="password") != ADMIN_PASSWORD:
         st.info("Enter the admin password.")
         st.stop()
